@@ -1,63 +1,56 @@
-# \# Lab 3: Unprotected admin functionality
+# Lab 3: URL-based access control can be circumvented
 
-# 
+## Category: Broken Access Control (Practitioner)
 
-# \## Category: Broken Access Control
+## Target
+PortSwigger Web Security Academy
+https://portswigger.net/web-security/access-control/lab-url-based-access-control-can-be-circumvented
 
-# 
+## Vulnerability
+The front-end system blocks direct external access to `/admin`, but the
+back-end application is built on a framework that trusts the
+`X-Original-URL` request header to determine the actual route. Since the
+front-end only inspects the literal path in the request line, an
+attacker can request an allowed path (e.g. `/`) while supplying
+`X-Original-URL: /admin` to make the back-end route the request to the
+admin panel, completely bypassing the front-end's path-based restriction.
 
-# \## Target
+## Steps
 
-# PortSwigger Web Security Academy
+1. Requested `/admin` directly -> blocked by the front-end with
+   `403 Forbidden`.
 
-# https://portswigger.net/web-security/access-control/lab-unprotected-admin-functionality
+2. Captured a normal request (`GET /`) in Burp Suite and sent it to
+   Repeater.
 
-# 
+3. Added a custom header to the request while keeping the request line
+   path as `/`:
+Response: `200 OK`, full admin panel HTML returned, listing users
+`wiener` and `carlos` with delete links
+(`/admin/delete?username=carlos`).
 
-# \## Vulnerability
+4. To perform the delete action, placed the query parameter on the
+actual request line (the back-end reads parameters from the real
+request line) and the path override in the header:
+Response: `302 Found`, redirecting to `/admin`.
 
-# The application exposes an administrative panel at a predictable URL
-
-# (`/administrator-panel`) with no authentication or authorization checks.
-
-# Any unauthenticated user who discovers or guesses this URL can access
-
-# full admin functionality, including deleting other users.
-
-# 
-
-# \## Steps
-
-# 
-
-# 1\. Visited the lab's home page and checked `/robots.txt`:
-The robots.txt file revealed the hidden admin panel path.
-
-2. Navigated directly to:
-`https://<lab-id>.web-security-academy.net/administrator-panel`
-→ Accessed the admin panel with no login required.
-
-3. The panel listed all users with a "Delete" action, e.g.:
-`https://<lab-id>.web-security-academy.net/administrator-panel/delete?username=carlos`
-
-4. Clicked "Delete" next to user `carlos`.
-→ User was deleted, lab status changed to **Solved**.
+5. Verified in the browser: lab status changed to Solved.
 
 ## Impact
-Any unauthenticated attacker can access admin-only functionality (user
-management, deletion, etc.) simply by discovering the panel's URL —
-for example via `robots.txt`, directory brute-forcing, or leaked links.
-This can lead to full account takeover, data loss, or complete
-compromise of the application's user base.
+Relying on a front-end/reverse-proxy layer to enforce path-based access
+control is insufficient when the back-end honors an alternate routing
+header. An attacker can fully bypass perimeter restrictions and reach
+unauthenticated admin functionality, leading to unauthorized
+administrative actions (here, deleting arbitrary user accounts).
 
 ## Remediation
-- Enforce server-side authentication AND authorization checks on every
-admin endpoint — never rely on an unguessable/obscure URL as a
-security control ("security through obscurity").
-- Do not list sensitive paths in `robots.txt`; use proper access
-control instead.
-- Apply role-based access control (RBAC) middleware to all
-administrative routes.
+- Enforce access control in the application layer itself (authentication
+and authorization checks on the admin routes), never rely solely on a
+front-end/proxy path block.
+- Disable or strip client-supplied routing/override headers
+(`X-Original-URL`, `X-Rewrite-URL`, etc.) at the edge, or ensure the
+back-end does not trust them unless explicitly required and verified.
+- Apply defense in depth: both the perimeter and the application should
+independently enforce the same access control policy.
 
-## Status: Solved ✅
-
+## Status: Solved
