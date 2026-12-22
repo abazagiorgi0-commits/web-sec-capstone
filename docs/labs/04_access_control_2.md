@@ -1,110 +1,74 @@
-# \# Lab 4: User ID controlled by request parameter
+# Lab 4: Method-based access control can be circumvented
 
-# 
+## Category: Broken Access Control (Practitioner)
 
-# \## Category: Broken Access Control
+## Target
+PortSwigger Web Security Academy
+https://portswigger.net/web-security/access-control/lab-method-based-access-control-can-be-circumvented
 
-# 
+## Vulnerability
+The admin functionality that promotes a user to administrator is
+reachable through a `POST /admin-roles` request. The server enforces
+the admin-only access control check solely for the `POST` method. The
+underlying route handler, however, still processes the same action
+when the request is sent using the `GET` method with the parameters
+moved into the query string, bypassing the access control check
+entirely.
 
-# \## Target
+## Steps
 
-# PortSwigger Web Security Academy
+1. Logged in as `administrator:admin` and opened the admin panel.
 
-# https://portswigger.net/web-security/access-control/lab-user-id-controlled-by-request-parameter
+2. Selected `wiener` in the user dropdown and clicked "Upgrade user",
+   capturing the resulting request in Burp Suite:
 
-# 
+POST /admin-roles HTTP/2
+Cookie: session=<administrator session>
+Content-Type: application/x-www-form-urlencoded
 
-# \## Vulnerability
+username=wiener&action=upgrade
 
-# Horizontal privilege escalation: the application identifies the current
+→ Response: `302 Found`, redirecting to `/admin`. `wiener` was now
+flagged `ADMIN` (this step, done as administrator, is a legitimate
+admin action and not the vulnerability itself — it was only used to
+learn the request format).
 
-# user via an `id` request parameter on the account page, without verifying
+3. To test the actual vulnerability, `wiener` was first downgraded
+back to `NORMAL` via the same admin panel (as `administrator`), to
+restore the intended low-privilege starting state.
 
-# that the authenticated session actually belongs to that user ID. Any
+4. Logged out and logged back in as `wiener:peter` (a normal,
+non-admin user).
 
-# logged-in user can view another user's account data simply by changing
+5. Converted the captured request into a `GET` request, moving the
+body parameters into the query string, and sent it using `wiener`'s
+own session cookie:
 
-# the `id` parameter in the URL.
+GET /admin-roles?username=wiener&action=upgrade HTTP/2
+Cookie: session=<wiener session>
 
-# 
+→ Response: `302 Found`, redirecting to `/admin`.
 
-# \## Steps
+6. Verified: `wiener` was promoted to `ADMIN` despite being a
+low-privileged user, using only `wiener`'s own session — a full
+privilege-escalation bypass.
 
-# 
+7. Verified in the browser: lab status changed to **Solved**.
 
-# 1\. Logged in with the provided credentials `wiener:peter`.
+## Impact
+Enforcing access control on only one HTTP method leaves equivalent
+routes reachable through other methods unprotected. Any low-privileged
+user able to guess or discover the endpoint and parameters can
+escalate their own privileges to administrator, without needing any
+administrator credentials.
 
-# 
+## Remediation
+- Enforce access control checks at the route/handler level, independent
+of the HTTP method used to reach it (GET, POST, PUT, etc. must all be
+checked identically).
+- Avoid exposing privileged actions through multiple HTTP methods
+unless each one is independently protected.
+- Apply the principle of least privilege and re-verify authorization on
+every state-changing request, regardless of how it arrives.
 
-# 2\. Navigated to the account page:
-
-# &#x20;  `GET /my-account?id=wiener`
-
-# &#x20;  Response showed:
-
-# &#x20;  - Username: wiener
-
-# &#x20;  - API Key: ML8EdACrLEkEEVsVxapmrih7UPEY6Rs4
-
-# 
-
-# 3\. Changed the `id` parameter directly in the URL, with the same
-
-# &#x20;  authenticated session (no re-login):
-
-# &#x20;  `GET /my-account?id=carlos`
-
-# 
-
-# 4\. Response returned `carlos`'s account data instead of an access-denied
-
-# &#x20;  error:
-
-# &#x20;  - Username: carlos
-
-# &#x20;  - API Key: mBj3Cej6xVoM24Qb5rXtjMxC1hZmF9wz
-
-# 
-
-# 5\. Submitted carlos's API key as the solution.
-
-# &#x20;  → Lab status changed to \*\*Solved\*\*.
-
-# 
-
-# \## Impact
-
-# Any authenticated user can read (and in similar labs, modify) another
-
-# user's private data by guessing or enumerating their user identifier.
-
-# This is a classic horizontal privilege escalation / IDOR vulnerability
-
-# that can expose API keys, personal data, or allow account takeover.
-
-# 
-
-# \## Remediation
-
-# \- Never trust a client-supplied identifier to determine which record to
-
-# &#x20; return. Always derive the "current user" from the authenticated
-
-# &#x20; session/token on the server side.
-
-# \- If an identifier must be accepted as a parameter, verify server-side
-
-# &#x20; that it matches the authenticated session's owner (or that the
-
-# &#x20; requester has explicit permission to access that resource).
-
-# \- Avoid exposing sequential or guessable identifiers; prefer non-guessable
-
-# &#x20; (e.g., UUID) identifiers where feasible, as defense in depth — not as
-
-# &#x20; a substitute for proper authorization checks.
-
-# 
-
-# \## Status: Solved ✅
-
+## Status: Solved ✅
