@@ -1,3 +1,4 @@
+<img width="1915" height="1136" alt="SQL-1" src="https://github.com/user-attachments/assets/e6e7a98d-8388-486f-bc36-ee8b5f82a4df" />
 # Lab 01: SQL Injection — Querying Database Type and Version (MySQL/Microsoft)
 
 **Lab link:** https://portswigger.net/web-security/sql-injection/examining-the-database/lab-querying-database-version-mysql-microsoft  
