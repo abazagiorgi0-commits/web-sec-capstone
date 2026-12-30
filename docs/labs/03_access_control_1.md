@@ -1,3 +1,4 @@
+<img width="1917" height="1140" alt="3" src="https://github.com/user-attachments/assets/37b6eda6-34da-4599-a0bd-55ee222f2cac" />
 # Lab 03: URL-based access control can be circumvented
 
 **Category:** Broken Access Control  
