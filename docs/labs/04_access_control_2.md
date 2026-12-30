@@ -1,3 +1,4 @@
+<img width="1917" height="1140" alt="4" src="https://github.com/user-attachments/assets/e64630b2-429b-4844-9f1e-ef8b40bd7eae" />
 # Lab 04: Method-based access control can be circumvented
 
 **Category:** Broken Access Control  
