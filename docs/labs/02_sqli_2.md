@@ -1,4 +1,5 @@
-![Uploading SQL-2.png…]()
+<img width="1917" height="1141" alt="SQL-2" src="https://github.com/user-attachments/assets/10f66fa2-c9f3-4c3b-b23c-4d71c6492c06" />
+
 # Lab 02: SQL Injection — Listing the Database Contents on Non-Oracle Databases
 
 **Category:** SQL Injection  
