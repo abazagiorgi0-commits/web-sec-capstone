@@ -1,3 +1,4 @@
+![Uploading SQL-2.png…]()
 # Lab 02: SQL Injection — Listing the Database Contents on Non-Oracle Databases
 
 **Category:** SQL Injection  
